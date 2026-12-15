@@ -1,0 +1,79 @@
+/*
+ * Plateform design tokens — direction "Operativo deciso" (prompt v2 §6.2).
+ * Pages use only these variables (via Tailwind theme), never raw colours.
+ */
+@theme {
+  --color-primary: var(--pf-primary);
+  --color-primary-hover: var(--pf-primary-hover);
+  --color-primary-soft: var(--pf-primary-soft);
+  --color-nav: var(--pf-nav);
+  --color-nav-2: var(--pf-nav-2);
+  --color-bg: var(--pf-bg);
+  --color-surface: var(--pf-surface);
+  --color-border: var(--pf-border);
+  --color-text: var(--pf-text);
+  --color-muted: var(--pf-text-muted);
+  --color-success: var(--pf-success);
+  --color-warning: var(--pf-warning);
+  --color-danger: var(--pf-danger);
+  --color-on-primary: #ffffff;
+  --color-on-nav: #ffffff;
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --radius-control: 8px;
+  --radius-ticket: 10px;
+}
+
+:root {
+  --pf-primary: #245edb;
+  --pf-primary-hover: #1d4fbf;
+  --pf-primary-soft: #eaf1ff;
+  --pf-nav: #15243b;
+  --pf-nav-2: #1e3050;
+  --pf-bg: #f3f6fb;
+  --pf-surface: #ffffff;
+  --pf-border: #dce3ee;
+  --pf-text: #15243b;
+  --pf-text-muted: #5a6b85;
+  --pf-success: #1f8a4c;
+  --pf-warning: #b7791f;
+  --pf-danger: #c8372d;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --pf-primary: #6e9bff;
+  --pf-primary-hover: #8cb0ff;
+  --pf-primary-soft: #1e3050;
+  --pf-bg: #0e1726;
+  --pf-surface: #15213a;
+  --pf-border: #26344f;
+  --pf-text: #e8eef8;
+  --pf-text-muted: #a3b1c8;
+  --pf-success: #5fd08f;
+  --pf-warning: #f2c26b;
+  --pf-danger: #ff8a80;
+  color-scheme: dark;
+}
+
+html {
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+  background: var(--pf-bg);
+  color: var(--pf-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* Scrollbars hidden visually, scrolling stays accessible (§6.5). */
+.pf-scroll-hidden {
+  scrollbar-width: none;
+}
+.pf-scroll-hidden::-webkit-scrollbar {
+  display: none;
+}

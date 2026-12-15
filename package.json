@@ -1,0 +1,18 @@
+{
+  "name": "plateform",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check": "turbo run typecheck test build"
+  },
+  "devDependencies": {
+    "turbo": "^2.8.4",
+    "typescript": "^5.9.3"
+  }
+}
