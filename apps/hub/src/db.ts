@@ -31,6 +31,28 @@ const MIGRATIONS: string[] = [
      created_at TEXT NOT NULL,
      synced_at TEXT
    );`,
+  `CREATE TABLE days (
+     id TEXT PRIMARY KEY,
+     opened_at TEXT NOT NULL,
+     opened_by TEXT NOT NULL,
+     opening_float INTEGER NOT NULL,
+     next_pickup INTEGER NOT NULL DEFAULT 1,
+     closed_at TEXT,
+     closed_by TEXT,
+     summary TEXT
+   );
+   CREATE TABLE payments_log (
+     payment_id TEXT PRIMARY KEY,
+     bill_id TEXT NOT NULL,
+     day_id TEXT NOT NULL REFERENCES days(id),
+     method TEXT NOT NULL,
+     amount INTEGER NOT NULL,
+     tip INTEGER NOT NULL,
+     voided INTEGER NOT NULL DEFAULT 0,
+     operator_id TEXT NOT NULL,
+     at TEXT NOT NULL
+   );
+   CREATE INDEX payments_day ON payments_log(day_id);`,
 ];
 
 export function openDb(path: string): Db {

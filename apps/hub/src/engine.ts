@@ -1,11 +1,13 @@
 import { ConfigSnapshot, parseCommand, type Command } from "@plateform/contracts";
 import {
   addLines,
+  billTotals,
   canManageTable,
   canTakePayments,
   cents,
   checkVersion,
   closeBill,
+  closeDay,
   err,
   hasRole,
   isAdmin,
@@ -17,12 +19,15 @@ import {
   requireModule,
   reservePortions,
   setSoldOut,
+  summarisePayments,
   transitionItem,
   voidLine,
   voidPayment,
   type Actor,
   type Bill,
   type BillLine,
+  type LoggedPayment,
+  type PaymentMethod,
   type ModuleState,
   type OrderItem,
   type PortionCounter,
@@ -103,7 +108,15 @@ export class Engine {
       (r) => JSON.parse(r.data) as PortionCounter,
     );
     const seqRow = this.db.prepare("SELECT COALESCE(MAX(seq), 0) AS seq FROM outbox").get() as { seq: number };
-    return { config: this.config(), bills, items, counters, seq: Number(seqRow.seq), generation: getGeneration(this.db) };
+    return {
+      config: this.config(),
+      bills,
+      items,
+      counters,
+      day: this.dayStatus(),
+      seq: Number(seqRow.seq),
+      generation: getGeneration(this.db),
+    };
   }
 
   /** Events not yet acknowledged by the cloud, in order. */
@@ -179,7 +192,11 @@ export class Engine {
       case "payment.register":
         return this.pay(cmd, actor, cfg);
       case "payment.void":
-        return this.withBill(cmd.payload.billId, cmd.expectedVersion, (bill) => voidPayment(bill, cmd.payload.paymentId, actor), "payment.voided");
+      {
+        const r = this.withBill(cmd.payload.billId, cmd.expectedVersion, (bill) => voidPayment(bill, cmd.payload.paymentId, actor), "payment.voided");
+        if (r.ok) this.db.prepare("UPDATE payments_log SET voided = 1 WHERE payment_id = ?").run(cmd.payload.paymentId);
+        return r;
+      }
       case "bill.close":
         return this.withBill(cmd.payload.billId, cmd.expectedVersion, (bill) => {
           if (!canTakePayments(actor)) return err("FORBIDDEN", "Solo la cassa può chiudere un conto.");
@@ -187,6 +204,12 @@ export class Engine {
         }, "bill.closed");
       case "product.setSoldOut":
         return this.soldOut(cmd, actor);
+      case "counter.sale":
+        return this.counterSale(cmd, actor, cfg);
+      case "day.open":
+        return this.openDay(cmd, actor);
+      case "day.close":
+        return this.closeDayCmd(cmd, actor);
       case "module.setEnabled":
         return err("FORBIDDEN", "I moduli si attivano dal backoffice online, non dall'hub.");
     }
@@ -299,11 +322,21 @@ export class Engine {
       current = coursesOn ? minCourse : 9;
       this.setCurrentCourse(bill.id, current);
     }
+    const placed = this.placeOrder(bill, cmd.payload.lines, cfg, coursesOn ? current : 9);
+    return placed.ok ? ok(placed.value.events) : placed;
+  }
 
+  /** Validates, prices and stores order lines; items of courses after `current` are held. */
+  private placeOrder(
+    bill: Bill,
+    orderLines: Extract<Command, { type: "order.send" }>["payload"]["lines"],
+    cfg: Snapshot,
+    current: number,
+  ): Result<{ bill: Bill; events: HubEvent[] }> {
     const items: StoredItem[] = [];
     const lines: BillLine[] = [];
     const counters = new Map<string, PortionCounter>();
-    for (const l of cmd.payload.lines) {
+    for (const l of orderLines) {
       if (this.loadItem(l.itemId)) return err("INVALID_ARGUMENT", "Piatto già inviato.", { itemId: l.itemId });
       const product = cfg.products.find((p) => p.id === l.productId);
       if (!product) return err("NOT_FOUND", "Piatto non presente nel menu.", { productId: l.productId });
@@ -334,8 +367,8 @@ export class Engine {
         productId: product.id,
         quantity: l.quantity,
         course: l.course,
-        status: coursesOn && l.course > current ? "HELD" : "SENT",
-        sentAt: coursesOn && l.course > current ? null : new Date().toISOString(),
+        status: l.course > current ? "HELD" : "SENT",
+        sentAt: l.course > current ? null : new Date().toISOString(),
         version: 1,
         name: product.name,
         variantNames,
@@ -357,11 +390,14 @@ export class Engine {
     for (const c of counters.values()) this.saveCounter(c);
     for (const i of items) this.saveItem(i);
     this.saveBill(updated.value);
-    return ok([
-      { type: "order.sent", payload: { billId: bill.id, items } },
-      { type: "bill.updated", payload: { bill: updated.value } },
-      ...[...counters.values()].filter((c) => c.remaining !== null).map((c) => ({ type: "portions.changed", payload: { counter: c } })),
-    ]);
+    return ok({
+      bill: updated.value,
+      events: [
+        { type: "order.sent", payload: { billId: bill.id, items } },
+        { type: "bill.updated", payload: { bill: updated.value } },
+        ...[...counters.values()].filter((c) => c.remaining !== null).map((c) => ({ type: "portions.changed", payload: { counter: c } })),
+      ],
+    });
   }
 
   private fireCourse(cmd: Extract<Command, { type: "course.fire" }>, actor: Actor, cfg: Snapshot): Result<HubEvent[]> {
@@ -430,7 +466,10 @@ export class Engine {
       const mod = requireModule(this.modules(cfg), "TIPS");
       if (!mod.ok) return mod;
     }
-    return this.withBill(
+    const day = this.openDayRow();
+    if (!day) return err("INVALID_TRANSITION", "Apri la cassa (fondo iniziale) prima di incassare.");
+    const already = this.db.prepare("SELECT 1 FROM payments_log WHERE payment_id = ?").get(p.paymentId);
+    const result = this.withBill(
       p.billId,
       cmd.expectedVersion,
       (bill) =>
@@ -441,6 +480,126 @@ export class Engine {
         ),
       "payment.registered",
     );
+    if (result.ok && !already) this.logPayment(p.paymentId, p.billId, day.id, p.method, p.amount, p.tip, actor.userId);
+    return result;
+  }
+
+  /* ------------------------------ cash desk ------------------------------ */
+
+  private openDayRow(): { id: string; opening_float: number; next_pickup: number } | undefined {
+    return this.db.prepare("SELECT id, opening_float, next_pickup FROM days WHERE closed_at IS NULL").get() as
+      | { id: string; opening_float: number; next_pickup: number }
+      | undefined;
+  }
+
+  private logPayment(paymentId: string, billId: string, dayId: string, method: string, amount: number, tip: number, operatorId: string) {
+    this.db
+      .prepare(
+        "INSERT INTO payments_log (payment_id, bill_id, day_id, method, amount, tip, operator_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(paymentId, billId, dayId, method, amount, tip, operatorId, new Date().toISOString());
+  }
+
+  private openDay(cmd: Extract<Command, { type: "day.open" }>, actor: Actor): Result<HubEvent[]> {
+    if (!canTakePayments(actor)) return err("FORBIDDEN", "Solo cassa o admin aprono la cassa.");
+    if (this.openDayRow()) return err("INVALID_TRANSITION", "La cassa è già aperta.");
+    if (this.db.prepare("SELECT 1 FROM days WHERE id = ?").get(cmd.payload.dayId)) {
+      return err("INVALID_ARGUMENT", "Giornata già esistente.");
+    }
+    const openedAt = new Date().toISOString();
+    this.db
+      .prepare("INSERT INTO days (id, opened_at, opened_by, opening_float) VALUES (?, ?, ?, ?)")
+      .run(cmd.payload.dayId, openedAt, actor.userId, cmd.payload.openingFloat);
+    return ok([{ type: "day.opened", payload: { day: { id: cmd.payload.dayId, openedAt, openingFloat: cmd.payload.openingFloat } } }]);
+  }
+
+  private dayPayments(dayId: string): LoggedPayment[] {
+    const rows = this.db.prepare("SELECT * FROM payments_log WHERE day_id = ? ORDER BY at").all(dayId) as Array<{
+      payment_id: string;
+      method: PaymentMethod;
+      amount: number;
+      tip: number;
+      voided: number;
+      operator_id: string;
+    }>;
+    return rows.map((r) => ({
+      paymentId: r.payment_id,
+      method: r.method,
+      amount: cents(r.amount),
+      tip: cents(r.tip),
+      voided: r.voided === 1,
+      operatorId: r.operator_id,
+    }));
+  }
+
+  /** Live figures of the open day, for the cash desk screen. */
+  dayStatus() {
+    const day = this.openDayRow();
+    if (!day) return null;
+    return { id: day.id, openingFloat: day.opening_float, ...summarisePayments(this.dayPayments(day.id)) };
+  }
+
+  private closeDayCmd(cmd: Extract<Command, { type: "day.close" }>, actor: Actor): Result<HubEvent[]> {
+    const day = this.openDayRow();
+    if (!day || day.id !== cmd.payload.dayId) return err("NOT_FOUND", "Nessuna cassa aperta con questo identificativo.");
+    const unpaid = (this.db.prepare("SELECT data FROM bills").all() as Array<{ data: string }>)
+      .map((r) => JSON.parse(r.data) as Bill)
+      .filter((b) => b.status !== "CLOSED" && billTotals(b).due > 0);
+    if (unpaid.length > 0) {
+      return err("BILL_NOT_SETTLED", `Ci sono ${unpaid.length} conti ancora da incassare.`, { bills: unpaid.map((b) => b.name) });
+    }
+    const input = { openingFloat: cents(day.opening_float), countedCash: cents(cmd.payload.countedCash), ...(cmd.payload.reason ? { reason: cmd.payload.reason } : {}) };
+    const summary = closeDay(this.dayPayments(day.id), input, actor);
+    if (!summary.ok) return summary;
+    const closedAt = new Date().toISOString();
+    this.db
+      .prepare("UPDATE days SET closed_at = ?, closed_by = ?, summary = ? WHERE id = ?")
+      .run(closedAt, actor.userId, JSON.stringify(summary.value), day.id);
+    return ok([{ type: "day.closed", payload: { day: { id: day.id, closedAt, closedBy: actor.userId, summary: summary.value } } }]);
+  }
+
+  /**
+   * Counter sale ("pagamento al banco prima"): bill, order, payment, close and
+   * pickup number in one atomic command. Payments must cover the total exactly.
+   */
+  private counterSale(cmd: Extract<Command, { type: "counter.sale" }>, actor: Actor, cfg: Snapshot): Result<HubEvent[]> {
+    const mod = requireModule(this.modules(cfg), "COUNTER_PICKUP");
+    if (!mod.ok) return mod;
+    if (!canTakePayments(actor)) return err("FORBIDDEN", "Solo la cassa vende al banco.");
+    const day = this.openDayRow();
+    if (!day) return err("INVALID_TRANSITION", "Apri la cassa (fondo iniziale) prima di incassare.");
+    const { billId, lines, payments } = cmd.payload;
+    if (this.loadBill(billId)) return err("INVALID_ARGUMENT", "Vendita già registrata.");
+    for (const p of payments) {
+      if (p.method !== "CASH" && !requireModule(this.modules(cfg), "CARD_AND_SATISPAY").ok) {
+        return err("MODULE_DISABLED", "POS e Satispay sono disattivati per la sede.");
+      }
+      if (p.tip > 0 && !requireModule(this.modules(cfg), "TIPS").ok) return err("MODULE_DISABLED", "Le mance sono disattivate.");
+    }
+    const number = day.next_pickup;
+    const bill: Bill = { ...newBill(billId, null, `Ritiro ${number}`, 0), pickupNumber: number };
+    const placed = this.placeOrder(bill, lines, cfg, 9);
+    if (!placed.ok) return placed;
+    let current = placed.value.bill;
+    const total = billTotals(current).total;
+    const paidSum = payments.reduce((s, p) => s + p.amount, 0);
+    if (paidSum !== total) {
+      return err("INVALID_ARGUMENT", "I pagamenti non corrispondono al totale.", { total, paid: paidSum });
+    }
+    for (const p of payments) {
+      const r = registerPayment(current, { id: p.paymentId, method: p.method, amount: cents(p.amount), tip: cents(p.tip) }, actor);
+      if (!r.ok) return r;
+      current = r.value;
+      this.logPayment(p.paymentId, billId, day.id, p.method, p.amount, p.tip, actor.userId);
+    }
+    const closed = closeBill(current);
+    if (!closed.ok) return closed;
+    this.saveBill(closed.value);
+    this.db.prepare("UPDATE days SET next_pickup = next_pickup + 1 WHERE id = ?").run(day.id);
+    return ok([
+      ...placed.value.events.filter((e) => e.type !== "bill.updated"),
+      { type: "counter.sold", payload: { bill: closed.value, pickupNumber: number } },
+    ]);
   }
 
   private soldOut(cmd: Extract<Command, { type: "product.setSoldOut" }>, actor: Actor): Result<HubEvent[]> {

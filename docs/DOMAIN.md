@@ -46,3 +46,14 @@ mai negativo; annullo prima della preparazione restituisce la porzione.
 
 Stato di ogni modulo: non incluso nella licenza / disattivato / attivo. I comandi di un
 modulo non attivo sono rifiutati con `MODULE_DISABLED`; i dati restano.
+
+## Cassa e chiusura serata
+
+- Si incassa solo con la cassa aperta (fondo iniziale). Una sola giornata aperta per sede.
+- **Banco**: vendita atomica (conto, comanda, pagamenti, chiusura, numero di ritiro) in un solo
+  comando; i pagamenti devono coprire esattamente il totale. Il numero di ritiro non si consuma
+  se la vendita fallisce.
+- **Alla romana**: le quote si calcolano una volta dal residuo all'inizio della divisione.
+- **Chiusura**: contante atteso = fondo + contanti + mance in contanti. Con differenza ≠ 0
+  serve l'admin con motivo; conti ancora da incassare bloccano la chiusura. Il riepilogo è
+  salvato e non modificabile.

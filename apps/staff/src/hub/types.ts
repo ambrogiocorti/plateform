@@ -11,7 +11,20 @@ export interface HubItem extends OrderItem {
   sentAt: string | null;
 }
 
+export interface DayStatus {
+  id: string;
+  openingFloat: number;
+  byMethod: { CASH: number; CARD: number; SATISPAY: number };
+  byOperator: Record<string, number>;
+  tips: number;
+  cashTips: number;
+  total: number;
+  paymentsCount: number;
+  voidedCount: number;
+}
+
 export interface HubSnapshot {
+  day: DayStatus | null;
   config: ConfigSnapshot | null;
   bills: Bill[];
   items: HubItem[];

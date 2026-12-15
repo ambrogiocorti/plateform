@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import type { Bill } from "@plateform/domain";
 import { describe, expect, it } from "vitest";
 import type { StoredItem } from "../src/engine.js";
-import { admin, cassa1, cassa2, cmd, giulia, kitchen, line, marco, newEngine, openBill, product } from "./helpers.js";
+import { admin, cassa1, cassa2, cmd, giulia, kitchen, line, marco, newEngine, openBill, openDay, product } from "./helpers.js";
 
 const codeOf = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? "OK" : r.error?.code);
 
@@ -34,6 +34,8 @@ describe("hub engine", () => {
     }
     expect(state(e).bill(billId).lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0)).toBe(1000);
     expect(codeOf(e.execute(cmd("bill.close", { billId }), cassa1))).toBe("BILL_NOT_SETTLED");
+    expect(codeOf(e.execute(cmd("payment.register", { billId, paymentId: randomUUID(), method: "CASH", amount: 1000 }), cassa1))).toBe("INVALID_TRANSITION");
+    openDay(e, cassa1);
     const pay = e.execute(cmd("payment.register", { billId, paymentId: randomUUID(), method: "CASH", amount: 1000 }), cassa1);
     expect(pay.ok).toBe(true);
     expect(codeOf(e.execute(cmd("bill.close", { billId }), cassa1))).toBe("OK");
@@ -116,6 +118,7 @@ describe("hub engine", () => {
     const e = newEngine();
     const billId = openBill(e, giulia, 1);
     e.execute(cmd("order.send", { billId, lines: [line("Salamella", 2), line("Coca", 2)] }), giulia);
+    openDay(e, cassa1);
     const bill = state(e).bill(billId);
     const salamella = bill.lines[0];
     const alloc = [{ lineId: salamella?.id, quantity: 2 }];

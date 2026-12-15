@@ -3,7 +3,7 @@ import { deviceId, shortHash, uuid } from "../src/hub/ids.js";
 import { applyEvents } from "../src/hub/state.js";
 import type { HubSnapshot } from "../src/hub/types.js";
 
-const base: HubSnapshot = { config: null, bills: [], items: [], counters: [], seq: 5, generation: 1 };
+const base: HubSnapshot = { day: null, config: null, bills: [], items: [], counters: [], seq: 5, generation: 1 };
 const bill = (id: string, version: number) => ({ id, version }) as unknown as HubSnapshot["bills"][number];
 
 describe("hub cache", () => {

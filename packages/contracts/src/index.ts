@@ -89,6 +89,25 @@ export const Commands = z.discriminatedUnion("type", [
     payload: z.object({ productId: Id, soldOut: z.boolean() }),
   }),
   CommandMeta.extend({
+    type: z.literal("counter.sale"),
+    payload: z.object({
+      billId: Id,
+      lines: z.array(OrderLineInput).min(1).max(100),
+      payments: z
+        .array(z.object({ paymentId: Id, method: PaymentMethodSchema, amount: CentsSchema.positive(), tip: CentsSchema.nonnegative().default(0) }))
+        .min(1)
+        .max(5),
+    }),
+  }),
+  CommandMeta.extend({
+    type: z.literal("day.open"),
+    payload: z.object({ dayId: Id, openingFloat: CentsSchema.nonnegative() }),
+  }),
+  CommandMeta.extend({
+    type: z.literal("day.close"),
+    payload: z.object({ dayId: Id, countedCash: CentsSchema.nonnegative(), reason: z.string().max(200).optional() }),
+  }),
+  CommandMeta.extend({
     type: z.literal("module.setEnabled"),
     payload: z.object({ module: ModuleKeySchema, enabled: z.boolean() }),
   }),
