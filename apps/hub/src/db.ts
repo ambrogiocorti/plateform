@@ -1,0 +1,68 @@
+import { DatabaseSync } from "node:sqlite";
+
+/**
+ * SQLite store of the venue hub (node:sqlite, WAL). Entities are stored as
+ * JSON documents with a version column; the domain package owns their shape.
+ * Every command runs inside one IMMEDIATE transaction (see engine.ts).
+ */
+export type Db = DatabaseSync;
+
+const MIGRATIONS: string[] = [
+  `CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+   CREATE TABLE config (id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL, data TEXT NOT NULL);
+   CREATE TABLE processed_commands (
+     idempotency_key TEXT PRIMARY KEY,
+     command_id TEXT NOT NULL,
+     result TEXT NOT NULL,
+     created_at TEXT NOT NULL
+   );
+   CREATE TABLE bills (id TEXT PRIMARY KEY, data TEXT NOT NULL, version INTEGER NOT NULL);
+   CREATE TABLE items (id TEXT PRIMARY KEY, bill_id TEXT NOT NULL, data TEXT NOT NULL, version INTEGER NOT NULL);
+   CREATE INDEX items_bill ON items(bill_id);
+   CREATE TABLE bill_service (bill_id TEXT PRIMARY KEY, current_course INTEGER NOT NULL);
+   CREATE TABLE counters (product_id TEXT PRIMARY KEY, data TEXT NOT NULL);
+   CREATE TABLE outbox (
+     seq INTEGER PRIMARY KEY AUTOINCREMENT,
+     generation INTEGER NOT NULL,
+     type TEXT NOT NULL,
+     payload TEXT NOT NULL,
+     actor_id TEXT NOT NULL,
+     command_id TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     synced_at TEXT
+   );`,
+];
+
+export function openDb(path: string): Db {
+  const db = new DatabaseSync(path);
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+  const current = Number((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version);
+  for (let v = current; v < MIGRATIONS.length; v++) {
+    db.exec("BEGIN");
+    db.exec(MIGRATIONS[v] ?? "");
+    db.exec(`PRAGMA user_version = ${v + 1}`);
+    db.exec("COMMIT");
+  }
+  if (!db.prepare("SELECT 1 FROM meta WHERE key = 'hub_generation'").get()) {
+    db.prepare("INSERT INTO meta (key, value) VALUES ('hub_generation', '1')").run();
+  }
+  return db;
+}
+
+export function getGeneration(db: Db): number {
+  const row = db.prepare("SELECT value FROM meta WHERE key = 'hub_generation'").get() as { value: string };
+  return Number(row.value);
+}
+
+/** Runs `fn` in an IMMEDIATE transaction; rolls back on throw or on `{ rollback: true }`. */
+export function transaction<T>(db: Db, fn: () => { value: T; rollback: boolean }): T {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const { value, rollback } = fn();
+    db.exec(rollback ? "ROLLBACK" : "COMMIT");
+    return value;
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
