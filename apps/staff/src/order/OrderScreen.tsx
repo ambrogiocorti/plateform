@@ -21,6 +21,15 @@ export interface OrderScreenProps {
   catalog: Catalog;
   table: TableContext;
   demo?: boolean;
+  /** Sends the cart to the hub; resolves to an Italian error message or null. The cart is kept on error. */
+  onSend?: (cart: Cart) => Promise<string | null>;
+  onBack?: () => void;
+  connection?: { hub: boolean; internet: boolean; pending: number };
+  /** Later courses waiting for the waiter. */
+  heldCourses?: Array<{ course: number; count: number }>;
+  onFire?: (course: number) => Promise<string | null>;
+  /** Items already sent on this bill. */
+  sentCount?: number;
 }
 
 /** "auto" = each product goes to its own default course. */
@@ -31,7 +40,8 @@ type CourseChoice = "auto" | number;
  * Adding a dish without variants is a single tap; the main actions sit in the
  * bottom bar within thumb reach.
  */
-export function OrderScreen({ catalog, table, demo }: OrderScreenProps) {
+export function OrderScreen({ catalog, table, demo, onSend, onBack, connection, heldCourses = [], onFire, sentCount = 0 }: OrderScreenProps) {
+  const [sending, setSending] = useState(false);
   const [cart, setCart] = useState<Cart>(emptyCart);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
@@ -73,11 +83,31 @@ export function OrderScreen({ catalog, table, demo }: OrderScreenProps) {
     else setCustomising(p);
   }
 
-  function send() {
+  async function send() {
     const n = cartCount(cart);
+    if (!onSend) {
+      setCart(emptyCart);
+      setCartOpen(false);
+      setToast(`Prova: ${n} piatti pronti da inviare.`);
+      return;
+    }
+    setSending(true);
+    const error = await onSend(cart);
+    setSending(false);
+    if (error) {
+      // Never lose what the waiter typed: the cart stays as it is.
+      setToast(error);
+      return;
+    }
     setCart(emptyCart);
     setCartOpen(false);
-    setToast(demo ? `Prova: ${n} piatti pronti da inviare. L'invio all'hub arriva col prossimo passo.` : `${n} piatti inviati in cucina`);
+    setToast(`${n} piatti inviati`);
+  }
+
+  async function fire(course: number) {
+    if (!onFire) return;
+    const error = await onFire(course);
+    setToast(error ?? `Uscita ${course} partita`);
   }
 
   const count = cartCount(cart);
@@ -89,19 +119,28 @@ export function OrderScreen({ catalog, table, demo }: OrderScreenProps) {
       <div className="sticky top-0 z-20">
       <header className="bg-nav px-2 pt-[max(env(safe-area-inset-top),8px)] pb-2 text-on-nav">
         <div className="flex items-center gap-1">
-          <button type="button" aria-label="Torna ai tavoli" className="grid size-12 place-items-center">
+          <button type="button" aria-label="Torna ai tavoli" className="grid size-12 place-items-center" onClick={onBack}>
             <ChevronLeft size={26} aria-hidden />
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[22px] leading-tight font-extrabold">{table.tableLabel}</h1>
             <p className="truncate text-[13px] text-on-nav/75">
-              {table.billName} · {table.covers} coperti
+              {table.billName} · {table.covers} coperti{sentCount > 0 ? ` · ${sentCount} piatti inviati` : ""}
             </p>
           </div>
-          <ConnectionStatus state={{ hub: true, internet: true, pending: 0 }} className="pr-2" />
+          <ConnectionStatus state={connection ?? { hub: true, internet: true, pending: 0 }} className="pr-2" />
         </div>
       </header>
 
+      {heldCourses.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto bg-primary-soft px-3 py-2">
+          {heldCourses.map((h) => (
+            <Button key={h.course} size="M" onClick={() => void fire(h.course)}>
+              Fai partire uscita {h.course} · {h.count}
+            </Button>
+          ))}
+        </div>
+      )}
       {demo && (
         <p style={{ background: "color-mix(in srgb, var(--pf-warning) 15%, var(--pf-surface))" }} className="px-4 py-1.5 text-center text-[13px] font-semibold text-warning">
           Dati di prova: questa schermata non è ancora collegata all'hub.
@@ -203,7 +242,7 @@ export function OrderScreen({ catalog, table, demo }: OrderScreenProps) {
           >
             {count}
           </Button>
-          <Button size="L" block icon={<Send size={20} aria-hidden />} disabled={count === 0} onClick={send}>
+          <Button size="L" block icon={<Send size={20} aria-hidden />} disabled={count === 0 || sending} onClick={() => void send()}>
             Invia in cucina · <span className="tabular-nums">{formatEuro(total)}</span>
           </Button>
         </div>
@@ -223,7 +262,7 @@ export function OrderScreen({ catalog, table, demo }: OrderScreenProps) {
         courses={table.courses}
         onChange={setCart}
         onClose={() => setCartOpen(false)}
-        onSend={send}
+        onSend={() => void send()}
       />
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-36 z-50 flex justify-center px-4">

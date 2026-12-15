@@ -89,6 +89,9 @@ describe("hub engine", () => {
     expect(codeOf(e.execute(cmd("course.fire", { billId, course: 2 }), marco))).toBe("FORBIDDEN");
     expect(codeOf(e.execute(cmd("course.fire", { billId, course: 2 }), giulia))).toBe("OK");
     expect(status()).toMatchObject({ "Lasagne alla bolognese": "SENT", "Tiramisù": "HELD" });
+    const sentAt = Object.fromEntries(state(e).items(billId).map((i) => [i.name, i.sentAt]));
+    expect(sentAt["Lasagne alla bolognese"]).toMatch(/^\d{4}-/);
+    expect(sentAt["Tiramisù"]).toBeNull();
     // Items added later for an already fired course go straight to the kitchen.
     e.execute(cmd("order.send", { billId, lines: [line("Pizzoccheri")] }), giulia);
     expect(status()["Pizzoccheri della Valtellina"]).toBe("SENT");

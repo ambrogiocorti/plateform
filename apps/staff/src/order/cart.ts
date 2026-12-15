@@ -1,8 +1,11 @@
 import { cents, multiply, sum, type Cents } from "@plateform/domain";
+import { uuid } from "../hub/ids.js";
 import type { Product } from "./types.js";
 
 export interface CartLine {
   key: string;
+  /** Stable id of the order item this line becomes on the hub. */
+  itemId: string;
   productId: string;
   name: string;
   quantity: number;
@@ -71,6 +74,7 @@ export function addToCart(cart: Cart, product: Product, course: number, c: Custo
       ...cart.lines,
       {
         key,
+        itemId: uuid(),
         productId: product.id,
         name: product.name,
         quantity,

@@ -2,7 +2,7 @@
  * Plateform design tokens — direction "Operativo deciso" (prompt v2 §6.2).
  * Pages use only these variables (via Tailwind theme), never raw colours.
  */
-@theme {
+@theme inline {
   --color-primary: var(--pf-primary);
   --color-primary-hover: var(--pf-primary-hover);
   --color-primary-soft: var(--pf-primary-soft);
@@ -16,7 +16,7 @@
   --color-success: var(--pf-success);
   --color-warning: var(--pf-warning);
   --color-danger: var(--pf-danger);
-  --color-on-primary: #ffffff;
+  --color-on-primary: var(--pf-on-primary);
   --color-on-nav: #ffffff;
   --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
   --radius-control: 8px;
@@ -37,6 +37,7 @@
   --pf-success: #1f8a4c;
   --pf-warning: #b7791f;
   --pf-danger: #c8372d;
+  --pf-on-primary: #ffffff;
   color-scheme: light;
 }
 
@@ -52,6 +53,7 @@
   --pf-success: #5fd08f;
   --pf-warning: #f2c26b;
   --pf-danger: #ff8a80;
+  --pf-on-primary: #0e1726;
   color-scheme: dark;
 }
 

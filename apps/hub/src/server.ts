@@ -1,3 +1,4 @@
+import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import type { Actor } from "@plateform/domain";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
@@ -14,16 +15,20 @@ export interface ServerOptions {
    */
   devAuth: boolean;
   logger?: boolean;
+  /** Folder with the built staff app (apps/staff/dist) to serve on the LAN. */
+  staticDir?: string;
 }
 
-export async function buildServer({ engine, devAuth, logger = false }: ServerOptions): Promise<FastifyInstance> {
+export async function buildServer({ engine, devAuth, logger = false, staticDir }: ServerOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger, bodyLimit: 256 * 1024 });
   await app.register(websocket);
   const sockets = new Set<WebSocket>();
 
   function resolveActor(req: FastifyRequest): Actor | null {
     if (!devAuth) return null;
-    const userId = req.headers["x-plateform-dev-user"];
+    // Browsers cannot set headers on WebSocket: the dev user may come as ?devUser=.
+    const fromQuery = (req.query as { devUser?: unknown } | undefined)?.devUser;
+    const userId = req.headers["x-plateform-dev-user"] ?? fromQuery;
     if (typeof userId !== "string") return null;
     const user = engine.config()?.users.find((u) => u.id === userId);
     return user ? { userId: user.id, roles: user.roles } : null;
@@ -38,6 +43,11 @@ export async function buildServer({ engine, devAuth, logger = false }: ServerOpt
     const snap = engine.snapshot();
     return { ok: true, configured: snap.config !== null, configVersion: snap.config?.version ?? null, seq: snap.seq, generation: snap.generation };
   });
+
+  if (devAuth) {
+    // DEVELOPMENT ONLY: list of users for the "who are you?" screen.
+    app.get("/api/dev/users", async () => engine.config()?.users ?? []);
+  }
 
   app.get("/api/snapshot", async (req, reply) => {
     if (!resolveActor(req)) return reply.code(401).send({ error: { code: "UNAUTHENTICATED", message: "Accedi per continuare." } });
@@ -73,6 +83,10 @@ export async function buildServer({ engine, devAuth, logger = false }: ServerOpt
     socket.send(JSON.stringify({ type: "hello", seq: engine.snapshot().seq }));
     socket.on("close", () => sockets.delete(socket));
   });
+
+  if (staticDir) {
+    await app.register(fastifyStatic, { root: staticDir, prefix: "/" });
+  }
 
   return app;
 }
