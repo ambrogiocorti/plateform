@@ -16,3 +16,10 @@ Sheet (pannello dal basso su telefono, `<dialog>` nativo).
 Misura ORD-01 (automatizzata con Playwright, dati di prova): 6 piatti, una variante,
 invio in circa 0,8 secondi di interazione. Il tempo reale di un cameriere va misurato
 alla prova con i volontari.
+
+## Cucina (tablet, tema scuro)
+
+![](screenshots/cucina.png)
+
+Ticket per conto ordinati per attesa (colore che cambia a 10 e 20 minuti), filtri per
+categoria, un tocco per avanzare un piatto, «Tutto pronto» per il ticket, pannello «Esauriti».

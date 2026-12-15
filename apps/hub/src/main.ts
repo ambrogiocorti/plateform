@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { openDb } from "./db.js";
 import { Engine } from "./engine.js";
 import { buildServer } from "./server.js";
@@ -18,5 +19,6 @@ if (snapshotPath) {
 }
 if (devAuth) console.warn("ATTENZIONE: accesso di sviluppo attivo (PLATEFORM_DEV_AUTH=1). Non usare in servizio.");
 
-const app = await buildServer({ engine, devAuth, logger: true });
+const staticDir = process.env.PLATEFORM_STATIC;
+const app = await buildServer({ engine, devAuth, logger: true, ...(staticDir ? { staticDir: resolve(staticDir) } : {}) });
 await app.listen({ host: "0.0.0.0", port });

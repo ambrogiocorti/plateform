@@ -20,8 +20,15 @@ pnpm --filter @plateform/hub build
 PLATEFORM_DEV_AUTH=1 PLATEFORM_SNAPSHOT=apps/hub/fixtures/demo-snapshot.json \
   PLATEFORM_DB=/tmp/hub.sqlite PORT=8080 pnpm --filter @plateform/hub start
 
-# App staff (telefono cameriere) in sviluppo
+# App staff in sviluppo (inoltra /api e /ws all'hub su :8080)
 pnpm --filter @plateform/staff dev
+
+# Oppure: l'hub serve direttamente l'app staff compilata, come in sala
+pnpm --filter @plateform/staff build
+PLATEFORM_STATIC=apps/staff/dist PLATEFORM_DEV_AUTH=1 … pnpm --filter @plateform/hub start
+
+# Prova completa nel browser (cameriere su telefono + cucina su tablet), hub già avviato
+HUB_URL=http://localhost:8080 node tools/e2e/waiter-kitchen.cjs
 ```
 
 ## Struttura

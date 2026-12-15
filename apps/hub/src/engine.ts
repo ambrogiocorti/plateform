@@ -50,6 +50,8 @@ export interface StoredItem extends OrderItem {
   readonly removed: readonly string[];
   readonly note: string;
   readonly unitPrice: number;
+  /** When the item reached the kitchen (hub clock); null while held. */
+  readonly sentAt: string | null;
 }
 
 type Snapshot = ConfigSnapshot;
@@ -333,6 +335,7 @@ export class Engine {
         quantity: l.quantity,
         course: l.course,
         status: coursesOn && l.course > current ? "HELD" : "SENT",
+        sentAt: coursesOn && l.course > current ? null : new Date().toISOString(),
         version: 1,
         name: product.name,
         variantNames,
@@ -375,7 +378,7 @@ export class Engine {
       if (item.status !== "HELD" || item.course > cmd.payload.course) continue;
       const next = transitionItem(item, "fire", actor);
       if (!next.ok) return next;
-      const stored = { ...item, ...next.value };
+      const stored: StoredItem = { ...item, ...next.value, sentAt: new Date().toISOString() };
       this.saveItem(stored);
       fired.push(stored);
     }

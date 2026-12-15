@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.0",
+    "@plateform/contracts": "workspace:*",
     "@plateform/domain": "workspace:*",
     "@plateform/ui": "workspace:*",
     "lucide-react": "^1.92.0",
