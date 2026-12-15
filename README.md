@@ -14,6 +14,14 @@ Requisiti: Node 24 (vedi `.nvmrc`, va bene anche 22 per lo sviluppo) e pnpm 10
 ```bash
 pnpm install
 pnpm check        # build + controllo tipi + test di tutti i pacchetti
+
+# Hub di sviluppo con il menu di prova dell'oratorio (accesso di sviluppo, MAI in servizio)
+pnpm --filter @plateform/hub build
+PLATEFORM_DEV_AUTH=1 PLATEFORM_SNAPSHOT=apps/hub/fixtures/demo-snapshot.json \
+  PLATEFORM_DB=/tmp/hub.sqlite PORT=8080 pnpm --filter @plateform/hub start
+
+# App staff (telefono cameriere) in sviluppo
+pnpm --filter @plateform/staff dev
 ```
 
 ## Struttura
@@ -22,9 +30,9 @@ pnpm check        # build + controllo tipi + test di tutti i pacchetti
 |---|---|---|
 | `packages/domain` | Regole di servizio in TypeScript puro: denaro in centesimi, conti, pagamenti, comande, porzioni, moduli attivabili, permessi. Usato da hub e cloud. | avviato |
 | `packages/contracts` | Schemi zod dei comandi fra client, hub e cloud (con chiave di idempotenza). | avviato |
-| `packages/ui` | Design system «Operativo deciso» (bianco/blu). | da fare |
-| `apps/staff` | Web app staff e backoffice, servita dall'hub. | da fare |
-| `apps/hub` | Servizio di sede: Node 24, Fastify, SQLite, WebSocket. | da fare |
+| `packages/ui` | Design system «Operativo deciso» (bianco/blu). | avviato |
+| `apps/staff` | Web app staff e backoffice, servita dall'hub. Prima schermata: comanda del cameriere. | avviato |
+| `apps/hub` | Servizio di sede: Node 24, Fastify, SQLite (`node:sqlite`), WebSocket. Motore dei comandi con idempotenza e outbox. | avviato |
 | `apps/public` | Sito, menu QR, prenotazioni, asporto. | da fare |
 | `supabase/` | Migrazioni e Edge Functions del cloud. | da fare |
 | `docs/` | Architettura, decisioni (ADR), regole di dominio. | avviato |

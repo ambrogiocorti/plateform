@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "venueName": "Oratorio (demo)",
+  "licensedModules": [
+    "COURSES",
+    "PASS",
+    "QR_ORDERING",
+    "QR_BILL_REQUEST",
+    "RESERVATIONS",
+    "TAKEAWAY",
+    "COUNTER_PICKUP",
+    "TABLE_SERVICE",
+    "TIPS",
+    "CARD_AND_SATISPAY",
+    "INVENTORY",
+    "RECIPES",
+    "HACCP",
+    "SHIFTS",
+    "TIME_CLOCK",
+    "REVIEWS",
+    "PRINT_KITCHEN_TICKET",
+    "PRINT_PRE_BILL",
+    "PRINT_RECEIPT",
+    "PRINT_PICKUP_NUMBER",
+    "PRINT_DAY_CLOSE"
+  ],
+  "enabledModules": [
+    "COURSES",
+    "COUNTER_PICKUP",
+    "TABLE_SERVICE",
+    "CARD_AND_SATISPAY",
+    "PRINT_KITCHEN_TICKET",
+    "PRINT_PRE_BILL",
+    "PRINT_RECEIPT",
+    "PRINT_PICKUP_NUMBER",
+    "PRINT_DAY_CLOSE"
+  ],
+  "courses": 4,
+  "categories": [
+    {
+      "id": "a5e203d4-f5cb-5517-aff8-1ce1b3062288",
+      "name": "Antipasti"
+    },
+    {
+      "id": "e6fda47c-e4d4-56a6-aa0e-9842c1074210",
+      "name": "Primi"
+    },
+    {
+      "id": "3be7b356-59b6-5656-a984-27ca1ece2efe",
+      "name": "Secondi"
+    },
+    {
+      "id": "c0eabc51-085f-5c20-a0e4-08e9b2470069",
+      "name": "Contorni"
+    },
+    {
+      "id": "9d8b7e06-43e3-5c65-a404-1bbbc9e4a480",
+      "name": "Dolci"
+    },
+    {
+      "id": "91504bb7-a314-50c7-a942-0c8fe9adab0b",
+      "name": "Bevande"
+    },
+    {
+      "id": "7afbe17a-e486-518f-abc3-7b6161e73f69",
+      "name": "Vini"
+    }
+  ],
+  "products": [
+    {
+      "id": "b1629cfe-1a3f-5158-a9d1-7c7623a48143",
+      "name": "Tagliere di salumi e formaggi",
+      "categoryId": "a5e203d4-f5cb-5517-aff8-1ce1b3062288",
+      "price": 800,
+      "allergens": [
+        "latte"
+      ],
+      "variantGroups": [],
+      "removable": [],
+      "course": 1,
+      "portions": null
+    },
+    {
+      "id": "baa48d0c-f2d1-5658-a059-5d955201f9a9",
+      "name": "Bruschette al pomodoro",
+      "categoryId": "a5e203d4-f5cb-5517-aff8-1ce1b3062288",
+      "price": 450,
+      "allergens": [
+        "glutine"
+      ],
+      "variantGroups": [],
+      "removable": [
+        "aglio"
+      ],
+      "course": 1,
+      "portions": null
+    },
+    {
+      "id": "9106029c-de84-5d89-a69f-780f5a35c3f7",
+      "name": "Lasagne alla bolognese",
+      "categoryId": "e6fda47c-e4d4-56a6-aa0e-9842c1074210",
+      "price": 900,
+      "allergens": [
+        "glutine",
+        "latte",
+        "uova"
+      ],
+      "variantGroups": [],
+      "removable": [],
+      "course": 2,
+      "portions": 6
+    },
+    {
+      "id": "b003d4a2-fa2b-56e7-a729-c610a1063d58",
+      "name": "Pizzoccheri della Valtellina",
+      "categoryId": "e6fda47c-e4d4-56a6-aa0e-9842c1074210",
+      "price": 950,
+      "allergens": [
+        "glutine",
+        "latte"
+      ],
+      "variantGroups": [],
+      "removable": [],
+      "course": 2,
+      "portions": 40
+    },
+    {
+      "id": "7ac729c2-695b-52e5-a7b6-c947572961a5",
+      "name": "Pasta al pomodoro (bambini)",
+      "categoryId": "e6fda47c-e4d4-56a6-aa0e-9842c1074210",
+      "price": 500,
+      "allergens": [
+        "glutine"
+      ],
+      "variantGroups": [
+        {
+          "id": "1b229cef-1632-5950-af8e-6fe8b15c171a",
+          "name": "Formato",
+          "min": 1,
+          "max": 1,
+          "options": [
+            {
+              "id": "ae6844e7-7ee7-58da-a1ec-6ecf0b0d4f6b",
+              "name": "Penne",
+              "surcharge": 0
+            },
+            {
+              "id": "8a4b9902-b627-5114-afad-b3de6b13c923",
+              "name": "Spaghetti",
+              "surcharge": 0
+            },
+            {
+              "id": "92468d0f-35db-5a67-af70-d67829eb6306",
+              "name": "Senza glutine",
+              "surcharge": 100
+            }
+          ]
+        }
+      ],
+      "removable": [],
+      "course": 2,
+      "portions": null
+    },
+    {
+      "id": "687d02eb-61a5-59fc-a92a-199b886a917a",
+      "name": "Salamella alla griglia",
+      "categoryId": "3be7b356-59b6-5656-a984-27ca1ece2efe",
+      "price": 750,
+      "allergens": [],
+      "variantGroups": [],
+      "removable": [],
+      "course": 3,
+      "portions": null
+    },
+    {
+      "id": "91f6fb32-8a93-5a37-a9cf-ea80ea41aa59",
+      "name": "Costine di maiale",
+      "categoryId": "3be7b356-59b6-5656-a984-27ca1ece2efe",
+      "price": 1100,
+      "allergens": [],
+      "variantGroups": [],
+      "removable": [],
+      "course": 3,
+      "portions": 25
+    },
+    {
+      "id": "f0cc6679-a8e4-5499-acb8-90aee97388aa",
+      "name": "Patatine fritte",
+      "categoryId": "c0eabc51-085f-5c20-a0e4-08e9b2470069",
+      "price": 350,
+      "allergens": [],
+      "variantGroups": [],
+      "removable": [],
+      "course": 3,
+      "portions": null
+    },
+    {
+      "id": "29333c7e-6e6f-50b2-a291-6d3087835c04",
+      "name": "Tiramisù",
+      "categoryId": "9d8b7e06-43e3-5c65-a404-1bbbc9e4a480",
+      "price": 450,
+      "allergens": [
+        "glutine",
+        "uova",
+        "latte"
+      ],
+      "variantGroups": [],
+      "removable": [],
+      "course": 4,
+      "portions": 8
+    },
+    {
+      "id": "5b4a9478-051f-55ec-aeed-54de1db417f9",
+      "name": "Acqua naturale 0,5 l",
+      "categoryId": "91504bb7-a314-50c7-a942-0c8fe9adab0b",
+      "price": 100,
+      "allergens": [],
+      "variantGroups": [],
+      "removable": [],
+      "course": 1,
+      "portions": null
+    },
+    {
+      "id": "1801aa77-242d-52c5-ac2c-28cd9461e9cb",
+      "name": "Coca-Cola lattina",
+      "categoryId": "91504bb7-a314-50c7-a942-0c8fe9adab0b",
+      "price": 250,
+      "allergens": [],
+      "variantGroups": [],
+      "removable": [],
+      "course": 1,
+      "portions": null
+    },
+    {
+      "id": "64db427c-1dae-5c7b-a029-da9408e6da71",
+      "name": "Vino rosso della casa ½ l",
+      "categoryId": "7afbe17a-e486-518f-abc3-7b6161e73f69",
+      "price": 600,
+      "allergens": [
+        "solfiti"
+      ],
+      "variantGroups": [],
+      "removable": [],
+      "course": 1,
+      "portions": null
+    }
+  ],
+  "tables": [
+    {
+      "id": "abb57d5b-b26a-5093-a7ea-5110a9063da2",
+      "label": "Tavolo 1",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "3be7acc8-6601-5a93-abbf-be3c9b50d908"
+      ]
+    },
+    {
+      "id": "20db5356-5864-5178-a37e-b463c388b138",
+      "label": "Tavolo 2",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "3be7acc8-6601-5a93-abbf-be3c9b50d908"
+      ]
+    },
+    {
+      "id": "c89b670d-a473-549a-a0f1-dda02ca1acf5",
+      "label": "Tavolo 3",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "3be7acc8-6601-5a93-abbf-be3c9b50d908"
+      ]
+    },
+    {
+      "id": "4bf9e3e5-1722-5651-a899-4e85e4796f64",
+      "label": "Tavolo 4",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "3be7acc8-6601-5a93-abbf-be3c9b50d908"
+      ]
+    },
+    {
+      "id": "ad211436-5431-561a-a234-54b6483bc852",
+      "label": "Tavolo 5",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "3be7acc8-6601-5a93-abbf-be3c9b50d908"
+      ]
+    },
+    {
+      "id": "f88dc43e-edfd-53a9-aafc-4a2c2ad3710a",
+      "label": "Tavolo 6",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "3be7acc8-6601-5a93-abbf-be3c9b50d908"
+      ]
+    },
+    {
+      "id": "5e88cf10-9dc6-5963-a977-83eac33cbdda",
+      "label": "Tavolo 7",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "0f122e50-cb94-585a-a858-d0d5e3d21dc3"
+      ]
+    },
+    {
+      "id": "71c298f2-41d0-5e14-a4c2-bdb3bfebb345",
+      "label": "Tavolo 8",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "0f122e50-cb94-585a-a858-d0d5e3d21dc3"
+      ]
+    },
+    {
+      "id": "1c515b64-631c-5bf5-ac33-c9c34ae53403",
+      "label": "Tavolo 9",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "0f122e50-cb94-585a-a858-d0d5e3d21dc3"
+      ]
+    },
+    {
+      "id": "522d66a3-7675-5b9e-af49-4aca804e796d",
+      "label": "Tavolo 10",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "0f122e50-cb94-585a-a858-d0d5e3d21dc3"
+      ]
+    },
+    {
+      "id": "f07bef8f-c3dd-57fb-a77b-5f4361eea441",
+      "label": "Tavolo 11",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "0f122e50-cb94-585a-a858-d0d5e3d21dc3"
+      ]
+    },
+    {
+      "id": "fc13a074-b5be-5367-a684-8ff3db1dcc8e",
+      "label": "Tavolo 12",
+      "seats": 8,
+      "assignedWaiterIds": [
+        "0f122e50-cb94-585a-a858-d0d5e3d21dc3"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "b36979f9-3072-5e1b-a16d-1c4ec2fbd591",
+      "name": "Ambrogio",
+      "roles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "id": "3be7acc8-6601-5a93-abbf-be3c9b50d908",
+      "name": "Giulia (cameriera)",
+      "roles": [
+        "WAITER"
+      ]
+    },
+    {
+      "id": "0f122e50-cb94-585a-a858-d0d5e3d21dc3",
+      "name": "Marco (cameriere)",
+      "roles": [
+        "WAITER"
+      ]
+    },
+    {
+      "id": "0d8534c4-937c-50bd-af3d-85f0cef9e1d4",
+      "name": "Cucina",
+      "roles": [
+        "KITCHEN"
+      ]
+    },
+    {
+      "id": "d297fede-c9e7-5c4e-a973-3cd0b2bc4b26",
+      "name": "Cassa 1",
+      "roles": [
+        "CASHIER"
+      ]
+    },
+    {
+      "id": "e91c0881-bf3e-5b9d-ad95-1817f7ffda3f",
+      "name": "Cassa 2",
+      "roles": [
+        "CASHIER"
+      ]
+    }
+  ]
+}

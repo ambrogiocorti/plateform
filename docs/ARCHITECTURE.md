@@ -39,3 +39,16 @@ Ripetere un comando con la stessa chiave restituisce il risultato originale senz
 Un comando basato su una `version` vecchia riceve `VERSION_CONFLICT`.
 
 Decisioni di dettaglio: [adr/](adr/).
+
+## Hub: API attuali
+
+| Metodo | Percorso | Uso |
+|---|---|---|
+| GET | `/api/health` | Stato hub, versione configurazione, ultima sequenza. |
+| GET | `/api/snapshot` | Stato autorevole completo (conti, piatti, porzioni) da ricaricare a ogni riconnessione. |
+| POST | `/api/commands` | Un comando (`@plateform/contracts`). Risposta con eventi e `seq`; `duplicate: true` se già eseguito. |
+| WS | `/ws` | Eventi confermati in tempo reale. |
+
+Errori: 403 permesso o modulo, 404 non trovato, 409 versione superata, 422 regola violata.
+L'accesso è ancora **di sviluppo** (`x-plateform-dev-user`); login Supabase + PIN +
+identità del dispositivo arrivano nel prossimo blocco e sono obbligatori prima dell'uso reale.

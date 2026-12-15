@@ -28,7 +28,7 @@ const OrderLineInput = z.object({
   quantity: z.number().int().min(1).max(99),
   course: z.number().int().min(1).max(9),
   variantIds: z.array(Id).max(20).default([]),
-  removedIngredientIds: z.array(Id).max(20).default([]),
+  removed: z.array(z.string().min(1).max(60)).max(20).default([]),
   note: z.string().max(200).optional(),
 });
 
@@ -111,3 +111,57 @@ export type CommandResult = z.infer<typeof CommandResult>;
 export function parseCommand(input: unknown) {
   return Commands.safeParse(input);
 }
+
+/* ------------------------------------------------------------------ */
+/* Configuration snapshot published by the cloud to the hub (§3.2).   */
+/* ------------------------------------------------------------------ */
+
+const NameSchema = z.string().min(1).max(120);
+
+export const VariantGroupSchema = z.object({
+  id: Id,
+  name: NameSchema,
+  min: z.number().int().min(0),
+  max: z.number().int().min(1),
+  options: z.array(z.object({ id: Id, name: NameSchema, surcharge: CentsSchema.nonnegative() })).min(1),
+});
+
+export const ProductSchema = z.object({
+  id: Id,
+  name: NameSchema,
+  categoryId: Id,
+  price: CentsSchema.nonnegative(),
+  allergens: z.array(z.string().max(40)).default([]),
+  variantGroups: z.array(VariantGroupSchema).default([]),
+  removable: z.array(z.string().max(60)).default([]),
+  course: z.number().int().min(1).max(9).default(1),
+  /** Counted portions available at the start of the shift; null = not counted. */
+  portions: z.number().int().nonnegative().nullable().default(null),
+});
+export type ProductConfig = z.infer<typeof ProductSchema>;
+
+export const TableSchema = z.object({
+  id: Id,
+  label: NameSchema,
+  seats: z.number().int().min(1).max(500),
+  assignedWaiterIds: z.array(Id).default([]),
+});
+
+export const UserSchema = z.object({
+  id: Id,
+  name: NameSchema,
+  roles: z.array(RoleSchema).min(1),
+});
+
+export const ConfigSnapshot = z.object({
+  version: z.number().int().positive(),
+  venueName: NameSchema,
+  licensedModules: z.array(ModuleKeySchema),
+  enabledModules: z.array(ModuleKeySchema),
+  courses: z.number().int().min(1).max(9).default(4),
+  categories: z.array(z.object({ id: Id, name: NameSchema })),
+  products: z.array(ProductSchema),
+  tables: z.array(TableSchema),
+  users: z.array(UserSchema),
+});
+export type ConfigSnapshot = z.infer<typeof ConfigSnapshot>;

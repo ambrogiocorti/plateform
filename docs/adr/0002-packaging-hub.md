@@ -11,6 +11,10 @@ Stato: proposta.
   `/opt/plateform/current`. Aggiornare = scaricare pacchetto firmato, verificarlo, migrare
   il database su una copia, cambiare link, riavviare; se il controllo di salute fallisce,
   si torna al link precedente. Aggiornamenti solo a servizio chiuso.
+- Database: **`node:sqlite`** integrato in Node (SQLite 3.5x, WAL) invece di `better-sqlite3`:
+  nessun modulo nativo da compilare sull'hub, installazione e aggiornamenti più semplici.
+  In Node 24 è ancora segnato «sperimentale»: l'API usata è minima (prepare/run/get/all,
+  transazioni) e coperta dai test; se cambiasse, il passaggio a `better-sqlite3` tocca solo `apps/hub/src/db.ts`.
 - Dati in `/var/lib/plateform` (SQLite WAL), backup cifrato ogni ora in locale,
   copia giornaliera al cloud.
 - Installazione: un comando (`curl … | bash` da pacchetto firmato), poi configurazione
