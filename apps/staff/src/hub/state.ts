@@ -32,6 +32,7 @@ export function applyEvents(state: HubSnapshot, events: readonly HubEvent[]): { 
       counters = i === -1 ? [...counters, c] : counters.map((x, j) => (j === i ? c : x));
     }
     s = { ...s, bills, items, counters, seq: e.seq };
+    // Day figures are aggregates: the cash desk reloads them with the snapshot.
   }
   return { state: s, gap: false };
 }

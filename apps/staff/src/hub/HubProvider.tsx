@@ -54,6 +54,8 @@ export function HubProvider({
       }
       stateRef.current = state;
       setSnapshot(state);
+      // Cash figures of the day are aggregates computed by the hub: refresh them.
+      if (events.some((e) => /^(payment|counter|day)\./.test(e.type))) void reload();
     },
     [reload],
   );

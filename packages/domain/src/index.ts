@@ -6,3 +6,4 @@ export * from "./availability.js";
 export * from "./schedule.js";
 export * from "./order.js";
 export * from "./bill.js";
+export * from "./dayClose.js";

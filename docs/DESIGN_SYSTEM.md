@@ -23,3 +23,9 @@ alla prova con i volontari.
 
 Ticket per conto ordinati per attesa (colore che cambia a 10 e 20 minuti), filtri per
 categoria, un tocco per avanzare un piatto, «Tutto pronto» per il ticket, pannello «Esauriti».
+
+## Cassa (PC/tablet)
+
+| Banco con numero di ritiro | Conto per piatti |
+|---|---|
+| ![](screenshots/cassa-banco.png) | ![](screenshots/cassa-conto.png) |

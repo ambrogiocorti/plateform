@@ -72,6 +72,8 @@ export interface Bill {
   readonly payments: readonly Payment[];
   readonly version: number;
   readonly closeReason?: string;
+  /** Counter sales: number called out when the order is ready ("numero di ritiro"). */
+  readonly pickupNumber?: number;
 }
 
 export interface BillTotals {

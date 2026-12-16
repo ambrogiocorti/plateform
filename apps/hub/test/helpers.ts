@@ -62,3 +62,10 @@ export function openBill(engine: Engine, actor: Actor, tableNo: number | null, n
   if (!r.ok) throw new Error(r.error.message);
   return billId;
 }
+
+export function openDay(engine: Engine, actor: Actor, openingFloat = 10000) {
+  const dayId = randomUUID();
+  const r = engine.execute(cmd("day.open", { dayId, openingFloat }), actor);
+  if (!r.ok) throw new Error(r.error.message);
+  return dayId;
+}
