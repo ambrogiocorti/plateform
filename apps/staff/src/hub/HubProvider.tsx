@@ -32,7 +32,7 @@ export function HubProvider({
   onLogout: () => void;
   children: ReactNode;
 }) {
-  const client = useMemo(() => new HubClient(user.id), [user.id]);
+  const client = useMemo(() => new HubClient(), []);
   const [snapshot, setSnapshot] = useState<HubSnapshot | null>(null);
   const [connected, setConnected] = useState(false);
   const stateRef = useRef<HubSnapshot | null>(null);
@@ -69,6 +69,7 @@ export function HubProvider({
     const connect = () => {
       socket = new WebSocket(client.socketUrl());
       socket.onopen = () => {
+        socket?.send(client.socketAuth());
         retry = 0;
         setConnected(true);
         reload().catch(() => setConnected(false));
@@ -77,9 +78,14 @@ export function HubProvider({
         const data = JSON.parse(String(msg.data)) as { type: string; events?: HubEvent[] };
         if (data.type === "events" && data.events) apply(data.events);
       };
-      socket.onclose = () => {
+      socket.onclose = (ev) => {
         setConnected(false);
         if (stopped) return;
+        // Sessione o dispositivo non più validi: si torna alla scelta dell'operatore.
+        if (ev.code === 4401) {
+          onLogout();
+          return;
+        }
         retry += 1;
         timer = setTimeout(connect, Math.min(1000 * 2 ** (retry - 1), 10_000));
       };
@@ -90,7 +96,7 @@ export function HubProvider({
       clearTimeout(timer);
       socket?.close();
     };
-  }, [client, reload, apply]);
+  }, [client, reload, apply, onLogout]);
 
   const send = useCallback<HubContextValue["send"]>(
     async (type, payload, expectedVersion, idempotencyKey) => {

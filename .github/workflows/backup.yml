@@ -1,0 +1,95 @@
+name: Backup notturno
+
+# Backup cifrato del database cloud, copia in un secondo posto e prova di ripristino.
+# Gratuito (GitHub Actions). Se un passo fallisce GitHub manda un'email al proprietario.
+#
+# Segreti da impostare (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     stringa di connessione (Supabase → Connect → Session pooler)
+#   AGE_RECIPIENTS      chiavi pubbliche age: quella di Ambrogio + quella della prova
+#   AGE_CI_IDENTITY     chiave privata usata SOLO per la prova di ripristino
+#   SUPABASE_URL        es. https://<ref>.supabase.co (controllo progetto attivo)
+
+on:
+  schedule:
+    - cron: "30 1 * * *" # 02:30 ora italiana (inverno)
+  workflow_dispatch:
+
+permissions:
+  contents: write # per pubblicare la copia cifrata come allegato di una release
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      AGE_RECIPIENTS: ${{ secrets.AGE_RECIPIENTS }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Controllo configurazione
+        id: cfg
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$AGE_RECIPIENTS" ]; then
+            echo "::error::Backup non configurato: mancano i segreti SUPABASE_DB_URL e AGE_RECIPIENTS (vedi docs/BACKUP_RESTORE.md)."
+            exit 1
+          fi
+
+
+
+      - name: Progetto Supabase attivo (il piano gratuito si sospende se inattivo)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          [ -z "$SUPABASE_URL" ] && exit 0
+          curl -fsS -o /dev/null "$SUPABASE_URL/auth/v1/health" || echo "::warning::Supabase non risponde: controlla che il progetto non sia in pausa."
+
+      - name: Strumenti (pg_dump 17, age)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common age
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Backup cifrato
+        run: OUT_DIR=out bash tools/backup/backup.sh
+
+      - name: Copia 1 · artefatto (30 giorni)
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: out/
+          retention-days: 30
+
+      - name: Copia 2 · release (ultime 14)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="backup-$(date -u +%Y-%m-%d-%H%M)"
+          gh release create "$tag" out/* --title "$tag" --notes "Backup cifrato automatico (age). Non contiene dati in chiaro." --latest=false
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^backup-' | sort -r | tail -n +15 | while read -r old; do
+            gh release delete "$old" --yes --cleanup-tag
+          done
+
+      - name: Prova di ripristino su Postgres vuoto
+        env:
+          AGE_CI_IDENTITY: ${{ secrets.AGE_CI_IDENTITY }}
+        run: |
+          if [ -z "$AGE_CI_IDENTITY" ]; then echo "::warning::AGE_CI_IDENTITY mancante: prova di ripristino saltata."; exit 0; fi
+          printf '%s\n' "$AGE_CI_IDENTITY" > "$RUNNER_TEMP/id.txt"
+          TARGET_DB_URL=postgres://postgres:postgres@localhost:5432/postgres AGE_IDENTITY="$RUNNER_TEMP/id.txt" STUB_AUTH=1 \
+            bash tools/backup/restore.sh out/*.tar.age
+          rm -f "$RUNNER_TEMP/id.txt"

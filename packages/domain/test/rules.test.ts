@@ -5,7 +5,6 @@ import {
   checkVersion,
   EVENT_PROFILE_DEFAULTS,
   isVisibleInShift,
-  MODULES,
   moduleStatus,
   releasePortions,
   requireModule,
@@ -39,8 +38,7 @@ describe("permissions", () => {
 });
 
 describe("modules (CFG-01)", () => {
-  const all = new Set(MODULES);
-  const state: ModuleState = { licensed: all, enabled: EVENT_PROFILE_DEFAULTS };
+  const state: ModuleState = { enabled: EVENT_PROFILE_DEFAULTS };
 
   it("reports status and guards commands", () => {
     expect(moduleStatus(state, "COURSES")).toBe("ACTIVE");
@@ -51,17 +49,12 @@ describe("modules (CFG-01)", () => {
     if (!r.ok) expect(r.error.code).toBe("MODULE_DISABLED");
   });
 
-  it("cannot enable a module outside the license", () => {
-    const limited: ModuleState = { licensed: new Set(["COURSES"]), enabled: new Set() };
-    expect(moduleStatus(limited, "PASS")).toBe("NOT_LICENSED");
-    const notLicensed = requireModule(limited, "PASS");
-    expect(!notLicensed.ok && notLicensed.error.message).toContain("licenza");
-    expect(setModuleEnabled(limited, "PASS", true).ok).toBe(false);
-    const on = setModuleEnabled(limited, "COURSES", true);
-    expect(on.ok && on.value.enabled.has("COURSES")).toBe(true);
+  it("switches modules on and off", () => {
+    const on = setModuleEnabled({ enabled: new Set() }, "PASS", true);
+    expect(on.ok && on.value.enabled.has("PASS")).toBe(true);
     if (on.ok) {
-      const off = setModuleEnabled(on.value, "COURSES", false);
-      expect(off.ok && off.value.enabled.has("COURSES")).toBe(false);
+      const off = setModuleEnabled(on.value, "PASS", false);
+      expect(off.ok && off.value.enabled.has("PASS")).toBe(false);
     }
   });
 });

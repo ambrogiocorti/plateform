@@ -31,6 +31,8 @@ export interface HubSnapshot {
   counters: PortionCounter[];
   seq: number;
   generation: number;
+  /** Eventi non ancora inviati al cloud. */
+  pendingSync: number;
 }
 
 export interface HubEvent {

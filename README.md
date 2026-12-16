@@ -22,6 +22,7 @@ PLATEFORM_DEV_AUTH=1 PLATEFORM_SNAPSHOT=apps/hub/fixtures/demo-snapshot.json \
 
 # App staff in sviluppo (inoltra /api e /ws all'hub su :8080)
 pnpm --filter @plateform/staff dev
+# Accesso di prova: «Associa senza codice (solo prova)», poi scegli un operatore.
 
 # Oppure: l'hub serve direttamente l'app staff compilata, come in sala
 pnpm --filter @plateform/staff build

@@ -11,6 +11,7 @@ const SHOTS = process.env.SHOTS || '/tmp';
   for (const p of [phone, desk]) { p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text())); }
 
   await desk.goto(HUB + '/');
+  await desk.getByRole('button', { name: 'Associa senza codice (solo prova)' }).click();
   await desk.getByRole('button', { name: 'Cassa 1' }).click();
   await desk.getByLabel('Fondo iniziale').fill('100');
   await desk.getByRole('button', { name: /Apri cassa con/ }).click();
@@ -29,6 +30,7 @@ const SHOTS = process.env.SHOTS || '/tmp';
 
   // Waiter: table 2, 2 lasagne + 2 water
   await phone.goto(HUB + '/');
+  await phone.getByRole('button', { name: 'Associa senza codice (solo prova)' }).click();
   await phone.getByRole('button', { name: 'Giulia (cameriera)' }).click();
   await phone.getByRole('button', { name: /Tavolo 2\b/ }).first().click();
   await phone.getByRole('button', { name: 'Apri conto e ordina' }).click();

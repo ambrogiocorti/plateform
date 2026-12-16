@@ -42,12 +42,28 @@ Decisioni di dettaglio: [adr/](adr/).
 
 ## Hub: API attuali
 
+Ogni richiesta (tranne salute, stato d'accesso e associazione) porta l'identità del dispositivo
+(`x-plateform-device`) e la sessione dell'operatore (`Authorization: Bearer`). Le richieste da
+un'altra origine sono rifiutate.
+
 | Metodo | Percorso | Uso |
 |---|---|---|
 | GET | `/api/health` | Stato hub, versione configurazione, ultima sequenza. |
-| GET | `/api/snapshot` | Stato autorevole completo (conti, piatti, porzioni) da ricaricare a ogni riconnessione. |
+| GET | `/api/auth/state` | Dispositivo associato? Primo avvio? Login online disponibile? |
+| POST | `/api/auth/pair` | Associa il dispositivo con il codice dell'admin (6 cifre, 10 minuti) o di primo avvio (8 cifre). |
+| GET | `/api/auth/operators` | Operatori proposti nel cambio operatore (chi ha il PIN valido). |
+| POST | `/api/auth/online` | Login con il token di Supabase Auth; admin solo con MFA (aal2). |
+| POST | `/api/auth/pin` | Login con PIN se l'ultimo accesso online è entro 24 ore; blocco progressivo. |
+| POST | `/api/auth/pin/set` | Imposta il PIN (solo da sessione online). |
+| GET | `/api/auth/me`, POST `/api/auth/logout` | Sessione corrente, uscita. |
+| POST | `/api/devices/pairing-code` | (admin) Codice di associazione. |
+| GET | `/api/devices`, POST `/api/devices/:id/revoke` | (admin) Elenco e revoca: le sessioni del dispositivo cadono subito. |
+| GET | `/api/snapshot` | Stato autorevole completo (conti, piatti, porzioni, eventi da sincronizzare). |
 | POST | `/api/commands` | Un comando (`@plateform/contracts`). Risposta con eventi e `seq`; `duplicate: true` se già eseguito. |
-| WS | `/ws` | Eventi confermati in tempo reale. |
+| WS | `/ws` | Primo messaggio `{type:"auth", device, session}`, poi eventi confermati in tempo reale. |
+
+Solo con `PLATEFORM_DEV_AUTH=1` (demo e prove): `/api/dev/pair` e `/api/auth/dev` (accesso senza
+password). L'interfaccia lo segnala con il banner «AMBIENTE DI PROVA».
 
 Errori: 403 permesso o modulo, 404 non trovato, 409 versione superata, 422 regola violata.
 L'accesso è ancora **di sviluppo** (`x-plateform-dev-user`); login Supabase + PIN +

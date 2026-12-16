@@ -175,7 +175,6 @@ export const UserSchema = z.object({
 export const ConfigSnapshot = z.object({
   version: z.number().int().positive(),
   venueName: NameSchema,
-  licensedModules: z.array(ModuleKeySchema),
   enabledModules: z.array(ModuleKeySchema),
   courses: z.number().int().min(1).max(9).default(4),
   categories: z.array(z.object({ id: Id, name: NameSchema })),

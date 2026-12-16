@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Plateform">
+  <!-- Proposta B «Piatto»: la pancia della P è un piatto visto di lato, con il bordo interno. -->
+  <rect width="64" height="64" rx="14" fill="#15243B"/>
+  <rect x="15" y="10" width="10" height="44" rx="3" fill="#FFFFFF"/>
+  <path fill="#5B8CFF" d="M25 10h6a16 16 0 0 1 0 32h-6v-7h6a9 9 0 0 0 0-18h-6Z"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" d="M31 21.5a4.5 4.5 0 0 1 0 9"/>
+</svg>

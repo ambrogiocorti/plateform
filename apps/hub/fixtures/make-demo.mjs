@@ -52,9 +52,8 @@ const tables = Array.from({ length: 12 }, (_, i) => ({
   id: uuid("table:" + (i + 1)), label: `Tavolo ${i + 1}`, seats: 8,
   assignedWaiterIds: [i < 6 ? users[1].id : users[2].id],
 }));
-const ALL = ["COURSES","PASS","QR_ORDERING","QR_BILL_REQUEST","RESERVATIONS","TAKEAWAY","COUNTER_PICKUP","TABLE_SERVICE","TIPS","CARD_AND_SATISPAY","INVENTORY","RECIPES","HACCP","SHIFTS","TIME_CLOCK","REVIEWS","PRINT_KITCHEN_TICKET","PRINT_PRE_BILL","PRINT_RECEIPT","PRINT_PICKUP_NUMBER","PRINT_DAY_CLOSE"];
 const snapshot = {
-  version: 1, venueName: "Oratorio (demo)", licensedModules: ALL,
+  version: 1, venueName: "Oratorio (demo)",
   enabledModules: ["COURSES","COUNTER_PICKUP","TABLE_SERVICE","CARD_AND_SATISPAY","PRINT_KITCHEN_TICKET","PRINT_PRE_BILL","PRINT_RECEIPT","PRINT_PICKUP_NUMBER","PRINT_DAY_CLOSE"],
   courses: 4, categories, products, tables, users,
 };

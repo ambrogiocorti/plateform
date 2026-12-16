@@ -40,43 +40,25 @@ export const EVENT_PROFILE_DEFAULTS: ReadonlySet<ModuleKey> = new Set<ModuleKey>
 ]);
 
 export interface ModuleState {
-  /** Modules the signed license includes. */
-  readonly licensed: ReadonlySet<ModuleKey>;
-  /** Modules the venue admin switched on. */
+  /** Modules the venue admin switched on (no license: every module is available). */
   readonly enabled: ReadonlySet<ModuleKey>;
 }
 
-export type ModuleStatus = "NOT_LICENSED" | "DISABLED" | "ACTIVE";
+export type ModuleStatus = "DISABLED" | "ACTIVE";
 
 export function moduleStatus(state: ModuleState, key: ModuleKey): ModuleStatus {
-  if (!state.licensed.has(key)) return "NOT_LICENSED";
   return state.enabled.has(key) ? "ACTIVE" : "DISABLED";
 }
 
 /** Guard used by every command handler of an optional module (CFG-01). */
 export function requireModule(state: ModuleState, key: ModuleKey): Result<void> {
-  const status = moduleStatus(state, key);
-  if (status === "ACTIVE") return ok(undefined);
-  return err(
-    "MODULE_DISABLED",
-    status === "NOT_LICENSED"
-      ? "Questa funzione non è inclusa nella licenza."
-      : "Questa funzione è disattivata per la sede.",
-    { module: key, status },
-  );
+  if (moduleStatus(state, key) === "ACTIVE") return ok(undefined);
+  return err("MODULE_DISABLED", "Questa funzione è disattivata per la sede.", { module: key, status: "DISABLED" });
 }
 
-/** Enabling a module the license does not include is refused. */
-export function setModuleEnabled(
-  state: ModuleState,
-  key: ModuleKey,
-  enabled: boolean,
-): Result<ModuleState> {
-  if (enabled && !state.licensed.has(key)) {
-    return err("MODULE_DISABLED", "Questa funzione non è inclusa nella licenza.", { module: key });
-  }
+export function setModuleEnabled(state: ModuleState, key: ModuleKey, enabled: boolean): Result<ModuleState> {
   const next = new Set(state.enabled);
   if (enabled) next.add(key);
   else next.delete(key);
-  return ok({ licensed: state.licensed, enabled: next });
+  return ok({ enabled: next });
 }

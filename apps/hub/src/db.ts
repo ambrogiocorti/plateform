@@ -53,6 +53,37 @@ const MIGRATIONS: string[] = [
      at TEXT NOT NULL
    );
    CREATE INDEX payments_day ON payments_log(day_id);`,
+  `CREATE TABLE devices (
+     id TEXT PRIMARY KEY,
+     name TEXT NOT NULL,
+     kind TEXT NOT NULL,
+     token_hash TEXT NOT NULL UNIQUE,
+     paired_at TEXT NOT NULL,
+     paired_by TEXT,
+     revoked_at TEXT
+   );
+   CREATE TABLE pairing_codes (
+     code_hash TEXT PRIMARY KEY,
+     created_by TEXT NOT NULL,
+     expires_at TEXT NOT NULL,
+     used_at TEXT
+   );
+   CREATE TABLE setup_code (id INTEGER PRIMARY KEY CHECK (id = 1), code TEXT NOT NULL);
+   CREATE TABLE sessions (
+     token_hash TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL,
+     device_id TEXT NOT NULL REFERENCES devices(id),
+     method TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL
+   );
+   CREATE TABLE user_auth (
+     user_id TEXT PRIMARY KEY,
+     pin_hash TEXT,
+     last_online_at TEXT,
+     failures INTEGER NOT NULL DEFAULT 0,
+     locked_until TEXT
+   );`,
 ];
 
 export function openDb(path: string): Db {

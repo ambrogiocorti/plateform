@@ -12,7 +12,19 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      # Postgres vero per provare migrazioni, RLS, registro e ripristino.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PLATEFORM_TEST_PG: postgres://postgres:postgres@localhost:5432/postgres
+      PLATEFORM_REQUIRE_PG: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -24,3 +36,7 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Prova backup → ripristino
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq age postgresql-client
+          bash tools/backup/rehearse.sh

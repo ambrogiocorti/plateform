@@ -69,6 +69,11 @@ type Snapshot = ConfigSnapshot;
 export class Engine {
   constructor(private readonly db: Db) {}
 
+  /** Same SQLite handle, for the auth tables (devices, sessions, PIN). */
+  database(): Db {
+    return this.db;
+  }
+
   /* ---------------------------- configuration --------------------------- */
 
   applyConfig(input: unknown): Result<number> {
@@ -97,7 +102,7 @@ export class Engine {
   }
 
   private modules(cfg: Snapshot): ModuleState {
-    return { licensed: new Set(cfg.licensedModules), enabled: new Set(cfg.enabledModules) };
+    return { enabled: new Set(cfg.enabledModules) };
   }
 
   /** Authoritative state for (re)connecting clients. */
@@ -108,7 +113,9 @@ export class Engine {
       (r) => JSON.parse(r.data) as PortionCounter,
     );
     const seqRow = this.db.prepare("SELECT COALESCE(MAX(seq), 0) AS seq FROM outbox").get() as { seq: number };
+    const pending = this.db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE synced_at IS NULL").get() as { n: number };
     return {
+      pendingSync: Number(pending.n),
       config: this.config(),
       bills,
       items,

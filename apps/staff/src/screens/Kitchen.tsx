@@ -1,8 +1,10 @@
 import { isVisibleToKitchen } from "@plateform/domain";
 import { Button, Chip, ConnectionStatus, Sheet, StatusBadge, cx } from "@plateform/ui";
-import { Ban, Check, ChefHat, LogOut } from "lucide-react";
+import { Ban, Check, ChefHat, ArrowLeftRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useHub } from "../hub/HubProvider.js";
+import { go } from "../lib/route.js";
+import { useOnline } from "../lib/useOnline.js";
 import type { HubItem } from "../hub/types.js";
 
 function minutesSince(iso: string | null, now: number): number {
@@ -15,6 +17,7 @@ function minutesSince(iso: string | null, now: number): number {
  */
 export function Kitchen() {
   const { snapshot, send, connected, user, logout } = useHub();
+  const online = useOnline();
   const [filter, setFilter] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [soldOutOpen, setSoldOutOpen] = useState(false);
@@ -78,9 +81,14 @@ export function Kitchen() {
         <Button variant="secondary" icon={<Ban size={18} aria-hidden />} onClick={() => setSoldOutOpen(true)}>
           Esauriti
         </Button>
-        <ConnectionStatus state={{ hub: connected, internet: true, pending: 0 }} />
-        <button type="button" aria-label="Esci" onClick={logout} className="grid size-12 place-items-center text-on-nav/80">
-          <LogOut size={20} aria-hidden />
+        <ConnectionStatus state={{ hub: connected, internet: online, pending: snapshot?.pendingSync ?? 0 }} />
+        {user.roles.some((r) => r === "ADMIN" || r === "SUPER_ADMIN") && (
+          <Button variant="ghost" className="text-on-nav" onClick={() => go("oggi")}>
+            Esci dalla cucina
+          </Button>
+        )}
+        <button type="button" aria-label="Cambia operatore" title="Cambia operatore" onClick={logout} className="grid size-12 place-items-center text-on-nav/80">
+          <ArrowLeftRight size={20} aria-hidden />
         </button>
       </header>
       {!connected && (

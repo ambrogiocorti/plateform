@@ -6,6 +6,7 @@ const { chromium, devices } = require('playwright');
   const tablet = await (await b.newContext({ viewport: { width: 1180, height: 820 } })).newPage();
   for (const p of [phone, tablet]) { p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type()==='error' && errors.push(m.text())); }
   await phone.goto('' + (process.env.HUB_URL || 'http://localhost:8090') + '/');
+  await phone.getByRole('button', { name: 'Associa senza codice (solo prova)' }).click();
   await phone.getByRole('button', { name: 'Giulia (cameriera)' }).click();
   await phone.getByRole('button', { name: /Tavolo 1\b/ }).first().click();
   await phone.getByRole('button', { name: 'Apri conto e ordina' }).click();
@@ -27,6 +28,7 @@ const { chromium, devices } = require('playwright');
   await phone.screenshot({ path: '' + (process.env.SHOTS || '/tmp') + '/e2e-phone-sent.png' });
 
   await tablet.goto('' + (process.env.HUB_URL || 'http://localhost:8090') + '/');
+  await tablet.getByRole('button', { name: 'Associa senza codice (solo prova)' }).click();
   await tablet.getByRole('button', { name: 'Cucina' }).click();
   await tablet.getByText('Tavolo 1').first().waitFor();
   await tablet.screenshot({ path: '' + (process.env.SHOTS || '/tmp') + '/e2e-kitchen-1.png' });

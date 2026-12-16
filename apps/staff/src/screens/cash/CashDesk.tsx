@@ -1,9 +1,9 @@
 import { formatEuro, cents } from "@plateform/domain";
-import { Button, Chip, ConnectionStatus } from "@plateform/ui";
-import { LogOut, Wallet } from "lucide-react";
+import { Button, Chip } from "@plateform/ui";
 import { useState } from "react";
 import { useHub } from "../../hub/HubProvider.js";
 import { uuid } from "../../hub/ids.js";
+import { PageHeader } from "../../layout/PageHeader.js";
 import { go, useRoute } from "../../lib/route.js";
 import { parseEuro } from "../../lib/money.js";
 import { BillPay } from "./BillPay.js";
@@ -13,32 +13,27 @@ import { DayClose, DayCloseSummary, type ClosedSummary } from "./DayClose.js";
 
 /** Cash desk for PC/tablet: counter sales, bills to collect, evening close. */
 export function CashDesk() {
-  const { snapshot, connected, user, logout } = useHub();
+  const { snapshot, user } = useHub();
   const [, tab = "banco", id] = useRoute();
   const day = snapshot?.day ?? null;
   const [lastClose, setLastClose] = useState<ClosedSummary | null>(null);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
-      <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3 bg-nav px-4 py-3 text-on-nav">
-        <Wallet size={24} aria-hidden />
-        <h1 className="text-[22px] font-extrabold">Cassa</h1>
-        <span className="text-[13px] text-on-nav/70">{user.name}</span>
-        {day && (
-          <nav className="flex flex-1 gap-2" aria-label="Sezioni cassa">
-            <Chip selected={tab === "banco"} onClick={() => go("cassa/banco")}>Banco</Chip>
-            <Chip selected={tab === "conti" || tab === "conto"} onClick={() => go("cassa/conti")}>Conti da incassare</Chip>
-            <Chip selected={tab === "chiusura"} onClick={() => go("cassa/chiusura")}>Chiusura serata</Chip>
-          </nav>
-        )}
-        {day && <span className="text-[13px] font-semibold tabular-nums text-on-nav/80">Incassato {formatEuro(cents(day.total))}</span>}
-        <ConnectionStatus state={{ hub: connected, internet: true, pending: 0 }} />
-        <button type="button" aria-label="Esci" onClick={logout} className="grid size-12 place-items-center text-on-nav/80">
-          <LogOut size={20} aria-hidden />
-        </button>
-      </header>
-      {!connected && <p role="alert" className="bg-danger px-4 py-2 text-center font-bold text-on-primary">Hub non raggiungibile.</p>}
-      <main className="flex-1 p-3">
+    <div className="flex min-h-dvh flex-col md:min-h-0">
+      <PageHeader
+        title="Cassa"
+        subtitle={day ? `Incassato oggi ${formatEuro(cents(day.total))} · ${user.name}` : user.name}
+        tabs={
+          day ? (
+            <>
+              <Chip selected={tab === "banco"} onClick={() => go("cassa/banco")}>Banco</Chip>
+              <Chip selected={tab === "conti" || tab === "conto"} onClick={() => go("cassa/conti")}>Conti da incassare</Chip>
+              <Chip selected={tab === "chiusura"} onClick={() => go("cassa/chiusura")}>Chiusura serata</Chip>
+            </>
+          ) : undefined
+        }
+      />
+      <main className="flex-1 p-3 md:px-6 md:py-4">
         {!snapshot ? (
           <p className="text-muted">Caricamento…</p>
         ) : lastClose ? (

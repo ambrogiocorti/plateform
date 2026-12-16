@@ -1,3 +1,5 @@
+import { authHeaders } from "../auth/api.js";
+import { deviceToken, storedSession } from "../auth/storage.js";
 import { deviceId, uuid } from "./ids.js";
 import type { CommandOutcome, HubSnapshot } from "./types.js";
 
@@ -16,13 +18,10 @@ export class HubError extends Error {
  * the hub executes it at most once.
  */
 export class HubClient {
-  constructor(
-    private readonly userId: string,
-    private readonly base = "",
-  ) {}
+  constructor(private readonly base = "") {}
 
   private headers(): Record<string, string> {
-    return { "content-type": "application/json", "x-plateform-dev-user": this.userId };
+    return authHeaders();
   }
 
   async snapshot(): Promise<HubSnapshot> {
@@ -68,13 +67,12 @@ export class HubClient {
   socketUrl(): string {
     const url = new URL(`${this.base || window.location.origin}/ws`);
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-    url.searchParams.set("devUser", this.userId);
     return url.toString();
+  }
+
+  /** Primo messaggio sul WebSocket: identità del dispositivo e sessione. */
+  socketAuth(): string {
+    return JSON.stringify({ type: "auth", device: deviceToken.get(), session: storedSession.get()?.token });
   }
 }
 
-export async function listDevUsers(base = ""): Promise<Array<{ id: string; name: string; roles: string[] }>> {
-  const res = await fetch(`${base}/api/dev/users`);
-  if (!res.ok) throw new HubError(String(res.status), "Hub non raggiungibile.");
-  return (await res.json()) as Array<{ id: string; name: string; roles: string[] }>;
-}

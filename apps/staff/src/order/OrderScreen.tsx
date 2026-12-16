@@ -115,7 +115,7 @@ export function OrderScreen({ catalog, table, demo, onSend, onBack, connection, 
   const categoryName = new Map(catalog.categories.map((c) => [c.id, c.name]));
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-bg">
+    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-bg">
       <div className="sticky top-0 z-20">
       <header className="bg-nav px-2 pt-[max(env(safe-area-inset-top),8px)] pb-2 text-on-nav">
         <div className="flex items-center gap-1">
